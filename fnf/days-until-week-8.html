@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1.0">
+		<title>Days Until WEEK 8</title>
+	</head>
+	<body>
+		<div class="test">
+			<div class="tube">
+				<h1>days until week 8</h1>
+				<p id="timer">i don't know.</p>
+				<p id="timerSeconds">i still don't know.</p>
+			</div>
+		</div>
+	</body>
+	<script>
+		const timer = document.getElementById("timer");
+		const timerSeconds = document.getElementById("timerSeconds");
+		const doomsday = new Date(2026, 11, 30); //  per https://x.com/FNF_Developers/status/2107263530776797385/video/1
+
+		function updateTimer() {
+			const remaining = doomsday - new Date();
+			if (remaining <= 0) {
+				timer.textContent = "WE WILL ALL DIE.";
+				timerSeconds.textContent = `run`;
+				return;
+			}
+
+			const days = Math.floor(remaining / (1000 * 60 * 60 * 24));
+			const hours = Math.floor((remaining / (1000 * 60 * 60)) % 24);
+			const minutes = Math.floor((remaining / (1000 * 60)) % 60);
+			const seconds = Math.floor((remaining / 1000) % 60);
+
+			let time = "";
+			if (days > 0) time += `${days} day${days === 1 ? "" : "s"} `; // genius mode activate
+			if (hours > 0) time += `${hours} hour${hours === 1 ? "" : "s"} `;
+			if (minutes > 0) time += `${minutes} minute${minutes === 1 ? "" : "s"} `;
+			if (seconds > 0) time += `${seconds} second${seconds === 1 ? "" : "s"} `;
+
+			timer.textContent = time ? `${time.trim()} left.` : "";
+
+			const totalSeconds = Math.floor(remaining / 1000);
+			timerSeconds.textContent = totalSeconds > 0 ? `${totalSeconds.toLocaleString()} second${totalSeconds === 1 ? "" : "s"}.` : "";
+		}
+
+		updateTimer();
+		setInterval(updateTimer, 100);
+	</script>
+	<style>
+		@font-face {
+			font-family: 'FunkinSovl';
+			src: url('../funkin-utils/fnf-options.otf');
+		}
+
+		body {
+			margin: 0;
+			padding: 0;
+			font-family: 'FunkinSovl';
+			background-color: #f9cf51;
+			font-size: 200%;
+		}
+
+		.test {
+			display: grid;
+			place-items: center;
+			height: 100vh;
+		}
+
+		.tube {
+			text-align: center;
+		}
+	</style>
+</html>
