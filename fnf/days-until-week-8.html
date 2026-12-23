@@ -1,74 +1,329 @@
 <!DOCTYPE html>
 <html lang="en">
-	<head>
-		<meta charset="UTF-8">
-		<meta name="viewport" content="width=device-width, initial-scale=1.0">
-		<title>Days Until WEEK 8</title>
-	</head>
-	<body>
-		<div class="test">
-			<div class="tube">
-				<h1>days until week 8</h1>
-				<p id="timer">i don't know.</p>
-				<p id="timerSeconds">i still don't know.</p>
-			</div>
-		</div>
-	</body>
-	<script>
-		const timer = document.getElementById("timer");
-		const timerSeconds = document.getElementById("timerSeconds");
-		const doomsday = new Date(2027, 1, 14); //  per https://x.com/FNF_Developers/status/2135457019108946062
-
-		function updateTimer() {
-			const remaining = doomsday - new Date();
-			if (remaining <= 0) {
-				timer.textContent = "WE WILL ALL DIE.";
-				timerSeconds.textContent = `run`;
-				return;
-			}
-
-			const days = Math.floor(remaining / (1000 * 60 * 60 * 24));
-			const hours = Math.floor((remaining / (1000 * 60 * 60)) % 24);
-			const minutes = Math.floor((remaining / (1000 * 60)) % 60);
-			const seconds = Math.floor((remaining / 1000) % 60);
-
-			let time = "";
-			if (days > 0) time += `${days} day${days === 1 ? "" : "s"} `; // genius mode activate
-			if (hours > 0) time += `${hours} hour${hours === 1 ? "" : "s"} `;
-			if (minutes > 0) time += `${minutes} minute${minutes === 1 ? "" : "s"} `;
-			if (seconds > 0) time += `${seconds} second${seconds === 1 ? "" : "s"} `;
-
-			timer.textContent = time ? `${time.trim()} left.` : "";
-
-			const totalSeconds = Math.floor(remaining / 1000);
-			timerSeconds.textContent = totalSeconds > 0 ? `${totalSeconds.toLocaleString()} second${totalSeconds === 1 ? "" : "s"}.` : "";
-		}
-
-		updateTimer();
-		setInterval(updateTimer, 100);
-	</script>
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>Days Until WEEK 8</title>
+	<link rel="icon" href="../funkin-utils/assets/icon.ico">
 	<style>
 		@font-face {
-			font-family: 'FunkinSovl';
-			src: url('../funkin-utils/fnf-options.otf');
+			font-family: "FunkinSovl";
+			src: url("../funkin-utils/fnf-options.otf");
+			font-display: swap;
+		}
+
+		* {
+			box-sizing: border-box;
 		}
 
 		body {
 			margin: 0;
-			padding: 0;
-			font-family: 'FunkinSovl';
-			background-color: #f9cf51;
-			font-size: 200%;
+			overflow: hidden;
+			user-select: none;
+			-webkit-user-select: none;
+			font-family: "FunkinSovl", sans-serif;
+			font-size: clamp(14px, 2.2vw, 52px);
+			background: #f9cf51 url("../funkin-utils/assets/background.png") center / cover;
+			background-blend-mode: multiply;
 		}
 
-		.test {
+		#grid, #flash {
+			position: fixed;
+			inset: 0;
+			pointer-events: none;
+		}
+
+		#grid {
+			inset: -256px;
+			background: repeating-conic-gradient(rgb(0 0 0 / 8%) 0 25%, transparent 0 50%) 0 0 / 256px 256px;
+			animation: scroll 8s linear infinite;
+			will-change: transform;
+		}
+
+		#loading {
+			position: fixed;
+			inset: 0;
+			z-index: 2;
+			background: #000;
+		}
+
+		#flash {
+			z-index: 1;
+			background: #fff;
+			opacity: 0;
+		}
+
+		main {
+			position: relative;
 			display: grid;
 			place-items: center;
-			height: 100vh;
+			min-height: 100vh;
+			min-height: 100dvh;
+			padding: clamp(16px, 4vw, 64px);
 		}
 
-		.tube {
+		section {
+			grid-area: 1 / 1;
+			max-width: min(92vw, 1400px);
+			color: #fff;
 			text-align: center;
+			text-shadow:
+				-.06em -.06em #000, 0 -.06em #000, .06em -.06em #000,
+				-.06em 0 #000, .06em 0 #000,
+				-.06em .06em #000, 0 .06em #000, .06em .06em #000,
+				.12em .12em rgb(0 0 0 / 35%);
+		}
+
+		h1 {
+			margin: 0 0 .35em;
+			font-weight: normal;
+			font-size: clamp(1.35em, 2.2vw + .8em, 2.2em);
+			line-height: 1.05;
+		}
+
+		p {
+			margin: .25em 0;
+			font-size: clamp(.85em, 1.3vw + .55em, 1.25em);
+			line-height: 1.15;
+		}
+
+		.unit, .number {
+			white-space: nowrap;
+		}
+
+		.number span {
+			display: inline-block;
+		}
+
+		#countdown {
+			transition: transform 1.4s ease-in, opacity 1.4s ease-in;
+		}
+
+		#countdown.leave {
+			transform: translateY(100vh);
+			opacity: 0;
+		}
+
+		#doomsday.enter {
+			animation: slide-in 1.5s cubic-bezier(.22, 1, .36, 1) backwards;
+		}
+
+		@keyframes scroll {
+			to { transform: translate(256px, 256px); }
+		}
+
+		@keyframes slide-in {
+			from {
+				transform: translateX(110vw);
+				opacity: 0;
+			}
 		}
 	</style>
+	<noscript><style>#loading { display: none; }</style></noscript>
+</head>
+<body>
+	<div id="loading"></div>
+	<div id="grid"></div>
+	<div id="flash"></div>
+
+	<main>
+		<section id="countdown">
+			<h1>days until week 8</h1>
+			<p id="timer">i don't know.</p>
+			<p id="totalSeconds">i still don't know.</p>
+		</section>
+
+		<section id="doomsday" aria-live="polite" hidden>
+			<h1>WE WILL ALL DIE.</h1>
+			<p>run</p>
+		</section>
+	</main>
+
+	<script>
+		// https://x.com/FNF_Developers/status/2135457019108946062 FUCK YOU PHANTOM ARCADE FUCK YOUUUUUU
+		const DOOMSDAY = new Date(2027, 1, 14);
+		const ASSETS = "../funkin-utils/assets";
+
+		const countdown = document.getElementById("countdown");
+		const doomsday = document.getElementById("doomsday");
+		const flash = document.getElementById("flash");
+		const timer = document.getElementById("timer");
+		const totalSeconds = document.getElementById("totalSeconds");
+
+		let finished = false;
+		let timeout;
+
+		const audio = new (window.AudioContext || window.webkitAudioContext)();
+		const sounds = {};
+
+		if (navigator.audioSession) navigator.audioSession.type = "playback";
+
+		const music = audio.createGain();
+		const drums = audio.createGain();
+		music.connect(audio.destination);
+		drums.connect(audio.destination);
+		drums.gain.value = 0;
+
+		async function loadSound(path) {
+			const response = await fetch(`${ASSETS}/${path}.ogg`);
+			if (!response.ok) throw new Error(`couldn't load ${path}`);
+			return audio.decodeAudioData(await response.arrayBuffer());
+		}
+
+		function play(buffer, output = audio.destination, loopLength) {
+			if (!buffer) return;
+
+			const source = audio.createBufferSource();
+			source.buffer = buffer;
+			if (loopLength) {
+				source.loop = true;
+				source.loopEnd = loopLength;
+			}
+			source.connect(output);
+			source.start();
+		}
+
+		function unlockAudio() {
+			if (audio.state !== "running") audio.resume();
+		}
+
+		function createUnit(name, size) {
+			const element = document.createElement("span");
+			const number = document.createElement("span");
+			const label = document.createTextNode("");
+
+			element.className = "unit";
+			number.className = "number";
+			element.append(number, label);
+
+			return { name, size, element, number, label };
+		}
+
+		const units = [
+			createUnit("day", 86400),
+			createUnit("hour", 3600),
+			createUnit("minute", 60),
+			createUnit("second", 1)
+		];
+		const total = createUnit("second", 1);
+
+		function setUnit(unit, value) {
+			const spans = unit.number.children;
+			const text = unit === total ? value.toLocaleString() : String(value);
+
+			while (spans.length < text.length) unit.number.append(document.createElement("span"));
+			while (spans.length > text.length) unit.number.lastChild.remove();
+
+			[...text].forEach((char, i) => {
+				const span = spans[i];
+				if (span.textContent === char) return;
+
+				if (span.textContent) {
+					span.animate([{ transform: "scale(1.22)" }, { transform: "none" }], { duration: 250, easing: "ease-out" });
+				}
+				span.textContent = char;
+			});
+
+			unit.label.textContent = ` ${unit.name}${value === 1 ? "" : "s"}`;
+		}
+
+		function update(playTick) {
+			clearTimeout(timeout);
+			if (finished) return;
+
+			const remaining = DOOMSDAY - Date.now();
+			if (remaining <= 0) return startDoomsday();
+
+			const secondsLeft = Math.ceil(remaining / 1000);
+			let rest = secondsLeft;
+
+			for (const unit of units) {
+				const value = Math.floor(rest / unit.size);
+				rest %= unit.size;
+
+				setUnit(unit, value);
+				unit.element.hidden = value === 0;
+			}
+			setUnit(total, secondsLeft);
+
+			if (playTick && audio.state === "running") play(sounds.scrollMenu);
+
+			timeout = setTimeout(update, remaining % 1000 || 1000, true);
+		}
+
+		function startDoomsday() {
+			finished = true;
+			clearTimeout(timeout);
+			play(sounds.confirmMenu);
+
+			const now = audio.currentTime;
+			drums.gain.setValueAtTime(0, now + 0.4);
+			drums.gain.linearRampToValueAtTime(1, now + 2.2);
+
+			flash.animate(
+				[{ opacity: 1 }, { opacity: 1, offset: 0.05 }, { opacity: 0 }],
+				{ duration: 1580, easing: "ease-out" }
+			);
+
+			countdown.classList.add("leave");
+			setTimeout(() => {
+				countdown.hidden = true;
+				doomsday.hidden = false;
+				doomsday.classList.add("enter");
+			}, 1450);
+		}
+
+		function loadImage(path) {
+			const image = new Image();
+			image.src = `${ASSETS}/${path}`;
+			return image.decode();
+		}
+
+		async function start() {
+			const results = await Promise.allSettled([
+				loadSound("music/offsetsLoop"),
+				loadSound("music/drums-loop"),
+				loadSound("sounds/confirmMenu"),
+				loadSound("sounds/scrollMenu"),
+				loadImage("background.png"),
+				document.fonts.load("1em FunkinSovl")
+			]);
+
+			for (const result of results) {
+				if (result.status === "rejected") console.warn(result.reason);
+			}
+
+			const [offsets, drumLoop, confirmMenu, scrollMenu] = results.map(result => result.value);
+			sounds.confirmMenu = confirmMenu;
+			sounds.scrollMenu = scrollMenu;
+
+			play(offsets, music, offsets?.duration);
+			play(drumLoop, drums, offsets?.duration);
+
+			document.addEventListener("visibilitychange", () => {
+				if (!document.hidden) update();
+			});
+
+			if (Date.now() >= DOOMSDAY) {
+				finished = true;
+				drums.gain.value = 1;
+				countdown.hidden = true;
+				doomsday.hidden = false;
+			} else {
+				timer.replaceChildren(...units.flatMap(unit => [unit.element, " "]), "left.");
+				totalSeconds.replaceChildren(total.element, ".");
+				update();
+			}
+
+			document.getElementById("loading").remove();
+		}
+
+		addEventListener("click", unlockAudio);
+		addEventListener("touchend", unlockAudio);
+		addEventListener("keydown", unlockAudio);
+		unlockAudio();
+
+		start();
+	</script>
+</body>
 </html>
